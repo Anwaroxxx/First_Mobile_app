@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, TouchableOpacity, Image, ScrollView, ActivityIndicator, Alert, View, Text, StatusBar } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { api } from '@/constants/Api';
@@ -13,12 +14,15 @@ export default function CreatePostScreen() {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      aspect: [4, 3],
+      aspect: [4, 5],
       quality: 0.8,
     });
-    if (!result.canceled) setImageUri(result.assets[0].uri);
+
+    if (!result.canceled) {
+      setImageUri(result.assets[0].uri);
+    }
   };
 
   const submitPost = async () => {
@@ -26,20 +30,33 @@ export default function CreatePostScreen() {
       Alert.alert('Error', 'Title and content are required.');
       return;
     }
+
     setLoading(true);
     try {
       const formData = new FormData();
       formData.append('title', title);
       formData.append('content', content);
+
       if (imageUri) {
         // @ts-ignore
-        formData.append('image', { uri: imageUri, name: 'photo.jpg', type: 'image/jpeg' });
+        formData.append('image', {
+          uri: imageUri,
+          name: 'photo.jpg',
+          type: 'image/jpeg',
+        });
       }
-      await api.post('/posts', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+
+      await api.post('/posts', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
       Alert.alert('Success', 'Post published.');
-      setTitle(''); setContent(''); setImageUri(null);
+      setTitle('');
+      setContent('');
+      setImageUri(null);
       router.push('/');
     } catch (error) {
+      console.error(error);
       Alert.alert('Error', 'Failed to create post.');
     } finally {
       setLoading(false);
@@ -47,64 +64,56 @@ export default function CreatePostScreen() {
   };
 
   return (
-    <View style={styles.wrapper}>
-      <StatusBar barStyle="light-content" backgroundColor="#111" />
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>New Post</Text>
-        </View>
+    <View className="flex-1 bg-slate-950">
+      <StatusBar style="light" />
+      <ScrollView className="px-5 pt-12 pb-20" keyboardShouldPersistTaps="handled">
+        <Text className="text-3xl font-bold text-white">Create post</Text>
+        <Text className="mt-2 text-slate-400">Minimal sharing for your daily stories.</Text>
 
-        <TouchableOpacity style={styles.imagePicker} onPress={pickImage}>
+        <TouchableOpacity
+          onPress={pickImage}
+          className="mt-8 h-60 w-full items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 overflow-hidden"
+        >
           {imageUri ? (
-            <Image source={{ uri: imageUri }} style={styles.previewImage} />
+            <Image source={{ uri: imageUri }} className="h-full w-full" />
           ) : (
-            <Text style={styles.imagePickerText}>Tap to add image (optional)</Text>
+            <Text className="text-slate-500">Tap to add image (optional)</Text>
           )}
         </TouchableOpacity>
 
-        <Text style={styles.label}>Title</Text>
+        <Text className="mt-8 text-slate-400 text-xs uppercase tracking-wide">Title</Text>
         <TextInput
-          style={styles.input}
-          placeholder="Post title"
-          placeholderTextColor="#444"
           value={title}
           onChangeText={setTitle}
+          placeholder="Write a bold title"
+          placeholderTextColor="#64748b"
+          className="mt-3 rounded-3xl border border-slate-800 bg-slate-900 px-4 py-4 text-white"
         />
 
-        <Text style={styles.label}>Content</Text>
+        <Text className="mt-6 text-slate-400 text-xs uppercase tracking-wide">Content</Text>
         <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="Write your post..."
-          placeholderTextColor="#444"
           value={content}
           onChangeText={setContent}
+          placeholder="Share your idea..."
+          placeholderTextColor="#64748b"
           multiline
           textAlignVertical="top"
+          className="mt-3 h-40 rounded-3xl border border-slate-800 bg-slate-900 px-4 py-4 text-white"
         />
 
         <TouchableOpacity
-          style={[styles.button, loading && { opacity: 0.6 }]}
           onPress={submitPost}
           disabled={loading}
+          className={`mt-8 rounded-3xl px-5 py-4 items-center ${loading ? 'bg-slate-500' : 'bg-white'}`}
         >
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Publish</Text>}
+          {loading ? (
+            <ActivityIndicator color="#111" />
+          ) : (
+            <Text className="text-base font-semibold text-slate-950">Publish</Text>
+          )}
         </TouchableOpacity>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: { flex: 1, backgroundColor: '#111' },
-  container: { padding: 20, paddingBottom: 60 },
-  header: { paddingTop: 50, paddingBottom: 28 },
-  headerTitle: { fontSize: 28, fontWeight: '700', color: '#fff' },
-  imagePicker: { width: '100%', height: 180, backgroundColor: '#1c1c1c', borderRadius: 12, borderWidth: 1, borderColor: '#2a2a2a', justifyContent: 'center', alignItems: 'center', marginBottom: 24, overflow: 'hidden' },
-  imagePickerText: { color: '#555', fontSize: 14 },
-  previewImage: { width: '100%', height: '100%' },
-  label: { color: '#888', fontSize: 12, fontWeight: '600', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: { backgroundColor: '#1c1c1c', borderRadius: 10, padding: 14, fontSize: 15, borderWidth: 1, borderColor: '#2a2a2a', color: '#fff', marginBottom: 20 },
-  textArea: { height: 140 },
-  button: { backgroundColor: '#fff', padding: 16, borderRadius: 10, alignItems: 'center', marginTop: 8 },
-  buttonText: { color: '#111', fontSize: 16, fontWeight: '700' },
-});

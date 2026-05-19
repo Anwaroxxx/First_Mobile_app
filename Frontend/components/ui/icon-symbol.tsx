@@ -23,6 +23,9 @@ const MAPPING = {
   'photo.fill': 'image',
   'trash.fill': 'delete',
   'pencil': 'edit',
+  'person.fill': 'person',
+  'heart.fill': 'favorite',
+  'heart': 'favorite-border',
 } as IconMapping;
 
 /**
